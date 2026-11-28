@@ -1380,6 +1380,10 @@ components:
         expiraEm: { type: string, format: date-time }
         status: { type: string, enum: [ PENDENTE, EXPIRADO, UTILIZADO, REVOGADO ] }
         link: { type: string, nullable: true, description: 'Somente emissão retorna link; consulta retorna null' }
+        historico:
+          type: array
+          description: Emissao, utilizacao e revogacao com autor identificado pelo servidor. Revogacoes legadas podem nao ter autor/data registrados; nenhum dado e deduzido.
+          items: { $ref: '#/components/schemas/HistoricoAcao' }
 
     UsuarioResponse:
       type: object
@@ -1626,6 +1630,29 @@ components:
           maxLength: 255
           description: Obrigatório para todos (DEC-03); não pode ser só espaços.
 
+    ResponsavelAcao:
+      type: object
+      nullable: true
+      required: [ id, nome ]
+      description: Identidade do autor registrado, com nome atual. Nulo quando a autoria legada nao esta disponivel. Nao expoe email, perfil ou dados pessoais adicionais.
+      properties:
+        id: { type: integer, format: int64 }
+        nome: { type: string }
+
+    HistoricoAcao:
+      type: object
+      required: [ acao, responsavel, ocorridoEm ]
+      properties:
+        acao:
+          type: string
+          enum: [ AGENDAMENTO, REAGENDAMENTO, CANCELAMENTO, CONCLUSAO, CONVITE_EMITIDO, CONVITE_UTILIZADO, CONVITE_REVOGADO ]
+        responsavel: { $ref: '#/components/schemas/ResponsavelAcao' }
+        ocorridoEm:
+          type: string
+          format: date-time
+          nullable: true
+          description: Instante registrado no servidor; nulo em revogacao legada sem data disponivel.
+
     AgendamentoResponse:
       type: object
       required: [ id, paciente, medico, inicio, fim, status, criadoEm, atualizadoEm ]
@@ -1645,6 +1672,10 @@ components:
           format: date-time
         status:
           $ref: '#/components/schemas/StatusAgendamento'
+        historico:
+          type: array
+          description: Acoes administrativas da consulta em ordem cronologica, restritas aos mesmos participantes autorizados da consulta. Inclui criacao, todos os reagendamentos registrados, cancelamento e conclusao manual. Legados sem autoria retornam responsavel nulo.
+          items: { $ref: '#/components/schemas/HistoricoAcao' }
         motivoCancelamento:
           type: string
           nullable: true

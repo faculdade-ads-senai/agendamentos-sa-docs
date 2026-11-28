@@ -1,10 +1,18 @@
+# Decisão vigente — entrega mobile em PWA (28/11/2026)
+
+O PWA exclusivo de PACIENTE substitui integralmente o aplicativo React + Capacitor e a geração de APK. O mesmo projeto React + Vite atenderá ao painel e ao PWA; ADMIN e MEDICO continuam no painel, e o acesso web atual do paciente é preservado. A decisão revisa DEC-01, RNF-007, RNF-016 e a entrega FE-01M, sem mudar os contratos REST ou reescrever o login existente.
+
+O FE-01M abaixo contém o plano e os critérios atuais. Referências anteriores a Capacitor, APK, cliente OAuth Android, plugin nativo, origem Capacitor no CORS e API mínima do Android nos demais cartões são histórico substituído. A autenticação vigente usa o cliente OAuth Web do backend, sessão OIDC e CSRF, conforme o [guia OAuth](../api/INTEGRACAO-OAUTH.md); os antigos checklists de JWT/idToken não devem orientar a implementação.
+
+Estado: implementação local do PWA em `/app/` concluída após o aceite do plano, com manifesto, ícones, instalação conforme suporte, service worker de arquivos estáticos, bloqueio offline, reconexão e atualizações. Testes automatizados validam o build de produção e redirecionamentos simulados; publicação HTTPS, Google real e aceite em aparelhos físicos continuam pendentes. Esta revisão atualiza os arquivos locais; não declara sincronização do quadro externo nem conclusão do aceite externo.
+
 # Atualização de execução — REST 1.6.0
 
 O quadro histórico abaixo é conservado; esta seção prevalece sobre seus estados anteriores. BE-03 (médicos), BE-04 (agenda/bloqueios/disponibilidade), BE-05 (agendamentos), BE-09 (listas/histórico), BE-06 (notificações internas) e DIST-01 (Transactional Outbox) possuem implementação neste checkout. A integração Google Agenda opcional foi acrescentada por decisão posterior; email/Brevo/.ics não fazem parte desta entrega.
 
 DEC-04: conclusão manual pelo ADMIN ou médico responsável, somente depois do fim, com auditoria e repetição idempotente. Telas do médico não são alteradas neste trabalho. BE-07 é validado por testes PostgreSQL descartável, concorrência REST e gateway Google simulado; ver relatório de execução para resultados reais.
 
-Pendências externas: configuração de cliente Google Calendar, consentimento real, eventual verificação OAuth, publicação HTTPS e aceite com conta real. Nenhuma etapa de frontend/Capacitor é declarada concluída por esta implementação backend. [OpenAPI](../api/openapi.yaml), [guia de consumo](../api/GUIA-CONSUMO-1.6.md), [configuração Google](../api/GOOGLE-AGENDA.md).
+Pendências externas: configuração de cliente Google Calendar, consentimento real, eventual verificação OAuth, publicação HTTPS e aceite com conta real. Nenhuma etapa de frontend/PWA é declarada concluída por esta implementação backend. [OpenAPI](../api/openapi.yaml), [guia de consumo](../api/GUIA-CONSUMO-1.6.md), [configuração Google](../api/GOOGLE-AGENDA.md).
 
 ---
 
@@ -15,7 +23,7 @@ Fonte única do quadro do Trello. Cada cartão do Trello traz a descrição e as
 - Situação conferida em 18/11/2026: decisões do DEC-02 e do DEC-03 (fechadas em sala em 17/11), V4 do banco na master do backend (PR #1, merge em 18/11) e contrato 1.4.0, com as decisões do API-01. A coluna “Lista” diz onde cada cartão deve ficar.
 - Prazos são **proposta** até o grupo aprovar.
 - Entrega da SA (Desenvolvimento de Sistemas Web, AVA): vence em **08/12/2026 às 00:00**. Enviar até **07/12 às 23:59**. Só há **1 tentativa** de envio.
-- Clientes: painel web do administrador (React + Vite) e app do paciente (React + Capacitor, Android), com o mesmo backend Spring Boot e o mesmo contrato. Login só pela conta Google.
+- Clientes (revisão de 28/11): painel web para ADMIN e MEDICO e PWA exclusivo de PACIENTE, no mesmo projeto React + Vite, backend Spring Boot e contrato REST. O paciente mantém o acesso web atual. Login só pela conta Google, via sessão OIDC.
 
 ## Como usar o quadro
 
@@ -69,7 +77,7 @@ Regras que continuam valendo:
 - Contrato API
 - Backend
 - Frontend (painel web)
-- Mobile (nova: app React + Capacitor)
+- Mobile (PWA do paciente, substitui Capacitor/APK desde 28/11)
 - Integração
 - Testes
 - Documentação
@@ -115,7 +123,7 @@ Os demais cartões (base, banco, contrato, painel, integração, testes, documen
 | [DIST-01](#dist-01) | Aplicar o conceito distribuído: notificações assíncronas | A fazer | Yuri, junto com as notificações (Luís documenta) | 02/12 |
 | [BE-07](#be-07) | Testar concorrência e regras críticas | A fazer | Yuri e Pierre (revisor: Luís) | 03/12 |
 | [BE-08](#be-08) | Publicar o backend com HTTPS | A fazer | Luís | 29/11 |
-| [FE-01M](#fe-01m) | Criar a base do app React + Capacitor | A fazer | Victor | 22/11 |
+| [FE-01M](#fe-01m) | Implementar o PWA exclusivo do paciente | Implementado localmente; aceite externo pendente | Victor | Aceite a agendar |
 | [FE-03](#fe-03) | Implementar a área do paciente no app | A fazer | Victor | 02/12 |
 | [FE-04](#fe-04) | Implementar a área administrativa no painel web | A fazer | Victor | 02/12 |
 | [FE-05](#fe-05) | Tratar carregamento, lista vazia e erros no painel e no app | A fazer | Victor | 04/12 |
@@ -135,7 +143,7 @@ Os demais cartões (base, banco, contrato, painel, integração, testes, documen
 | [FE-02](#fe-02) | Implementar o login com Google no painel e no app | Em andamento | Victor | 25/11 |
 | [INT-01](#int-01) | Integrar painel e app com o backend pelo contrato v1 | Em andamento | Victor, Yuri e Pierre (coordenação: Luís) | 04/12 |
 | [DB-01](#db-01) | Revisar e aprovar o modelo de dados (V1 a V4) | Em revisão (PR aberto) | Luís (revisores: Yuri e Pierre) | 20/11 |
-| [DEC-01](#dec-01) | Definir os clientes: painel web + app React + Capacitor | Concluído | Luís | 15/11 |
+| [DEC-01](#dec-01) | Definir os clientes: painel web + PWA (revisão de 28/11) | Decisão registrada; implementação em FE-01M | Luís (registro original) | 15/11; revisado em 28/11 |
 | [DEC-02](#dec-02) | Decisões técnicas da versão 1 | Concluído | Todos (Luís registra) | 18/11 |
 | [DEC-03](#dec-03) | Regras de cancelamento e reagendamento | Concluído | Todos (Luís registra) | 18/11 |
 | [REQ-01](#req-01) | Confirmar os ajustes do documento de requisitos | Concluído | Luís | 18/11 |
@@ -572,7 +580,7 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 - O banco de produção fica no Neon (DB-04).
 - Sem o backend publicado, o app só funciona na mesma rede do computador que roda a API.
 - O RNF-001 exige HTTPS no ambiente publicado.
-- Não precisa mexer no Java: o application.yaml já lê banco, porta, JWT_SECRET e CORS de variáveis de ambiente.
+- O application.yaml lê banco, porta, sessão, OIDC, CORS e chaves de proteção de variáveis de ambiente. JWT_SECRET não faz parte do contrato atual; os itens históricos de JWT/Brevo não devem orientar este deploy.
 - Decidido no DEC-02 (17/11): Render, cujo plano gratuito roda Docker e dá HTTPS, mas bloqueia SMTP (por isso o e-mail vai pela Brevo); o serviço dorme após 15 minutos sem acesso e leva cerca de 1 minuto para acordar.
 - Desde 16/11 o repositório do backend está na organização faculdade-ads-senai, onde o Luís é dono: ele mesmo libera o Render.
 
@@ -585,14 +593,14 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 - [ ] Criar o Dockerfile do backend: build com o mvnw sem rodar os testes, imagem final só com o Java 21
 - [ ] Abrir o PR do Dockerfile e explicar ao grupo
 - [ ] Criar o serviço no Render a partir do master, sem ativar o perfil dev
-- [ ] Configurar no Render, fora do Git: SPRING_DATASOURCE_URL com o endereço direto do Neon (sem -pooler) e sslmode=require, DB_USERNAME, DB_PASSWORD, um JWT_SECRET novo, o ID de cliente do Google e a BREVO_API_KEY (INF-01)
-- [ ] Liberar em CORS_ALLOWED_ORIGINS o painel publicado e o app (https://localhost)
+- [ ] Configurar no Render, fora do Git: SPRING_DATASOURCE_URL do Neon com sslmode=require, DB_USERNAME, DB_PASSWORD, MASTER_EMAIL, cliente OAuth Web, URLs públicas e chaves cadastrais/Calendar documentadas; manter o perfil dev desativado
+- [ ] Autorizar em CORS_ALLOWED_ORIGINS a origem HTTPS exata do frontend; definir proxy/cookies/callbacks antes do aceite do PWA, sem origem Capacitor ou https://localhost
 - [ ] Registrar a URL publicada em banco-de-dados/AMBIENTES.md
 - [ ] No dia da apresentação, abrir a URL alguns minutos antes para o serviço acordar
 
 **Pronto quando**
 
-- [ ] O login (POST /api/v1/auth/google) responde por HTTPS
+- [ ] GET /api/v1/auth/status responde por HTTPS e o login navega por /oauth2/authorization/google com retorno/cookies/CSRF válidos; não existe POST /api/v1/auth/google
 - [ ] O app instalado no celular faz login pela internet
 
 **Requisitos deste cartão**
@@ -604,45 +612,53 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 
 <a id="fe-01m"></a>
 
-#### FE-01M — Criar a base do app React + Capacitor
+#### FE-01M — Implementar o PWA exclusivo do paciente
 
-**Lista:** A fazer · **Responsável:** Victor · **Prazo (proposta):** 22/11 · **Depende de:** DEC-01, API-01 · **Etiquetas:** Mobile, Frontend, Prioridade alta
+**Lista:** Implementado localmente; aceite externo pendente · **Responsável:** Victor · **Prazo:** aceite a agendar · **Depende de:** DEC-01 revisado, API-01 · **Etiquetas:** Mobile, Frontend, Prioridade alta
 
 **Módulo do enunciado:** 6 — Aplicativo mobile
 
-**Pra quê.** Ter o app do paciente gerando APK, com a estrutura de telas e o cliente da API.
+**Pra quê.** Entregar o aplicativo do paciente como PWA instalável pelo navegador, substituindo integralmente Capacitor/APK e reutilizando as telas e integrações existentes.
 
 **O que já se sabe**
 
-- A arquitetura do app (pastas pages, services, contexts, hooks, routes e capacitor.config) está em arquitetura/ARQUITETURA.md, em duas versões: JSX e TSX.
-- O Victor faz o front de todos os módulos (16/11).
-- A separação em dois repositórios veio do ChatGPT do projeto do Yuri, não do professor; o provável é um projeto só (frontend-agendamento), com o Capacitor gerando o APK do mesmo código React (a confirmar com o Victor).
+- Decisão de produto de 28/11: PWA no mesmo projeto React + Vite; as árvores Capacitor da arquitetura ficam como histórico.
+- O backend já gerencia login Google, sessão, CSRF, permissões e disponibilidade. O frontend reutiliza `http.js` e `api.jsx`.
+- A interface bloqueia interação quando o navegador informa estar offline, inclusive modais. Manifesto, instalação e service worker estão implementados; validação externa do aplicativo instalado continua pendente.
+- O retorno OAuth mantém `FRONTEND_URL` fixo. Um marcador temporário sem dados pessoais permite retornar da raiz para `/app/` na mesma aba; o fluxo original continua disponível no painel quando o contexto não preserva o marcador. O build de produção foi testado com redirecionamentos simulados, sem alterar o backend.
 
-**Entra:** projeto React + Vite + Capacitor com Android; rotas das telas do paciente; cliente HTTP com JWT; tratamento de falha de rede. **Fica de fora:** iOS; publicação na Play Store.
+**Entra:** entrada PWA exclusiva de PACIENTE; manifesto, ícones e instalação onde suportada; reaproveitamento das telas; bloqueio offline; cache somente de arquivos estáticos; atualização mediante ação do usuário; matriz de compatibilidade e aceite HTTPS. **Fica de fora:** Capacitor, projeto Android, APK, publicação em lojas, plugin de login nativo, notificações push, cache de dados pessoais e fila offline de escritas.
 
 **Passos**
 
-- [x] Definir o responsável: Victor, que faz o front de todos os módulos (16/11)
-- [ ] Confirmar painel e app no mesmo projeto (frontend-agendamento) — pergunta do DEC-04
-- [ ] Adicionar o Capacitor com a plataforma Android ao projeto React
-- [ ] Separar as telas por perfil: paciente no app, administrador no painel
-- [ ] Gerar e instalar um APK de teste num Android 8.0 ou superior
-- [ ] Conferir se a versão do Capacitor usada aceita Android 8.0 (RNF-016)
-- [ ] Rotas: login, cadastro, início, médicos, horários, agendar, minhas consultas, histórico e perfil
-- [ ] Cliente HTTP central com URL da API configurável e token JWT
-- [ ] Aviso de falha de rede com botão de tentar de novo
-- [ ] Navegação inferior e layout para celular
+- [x] Registrar a substituição integral de Capacitor/APK por PWA e o reaproveitamento do projeto atual
+- [x] Validar a entrada e o retorno fixo em testes de produção com login/convite/Google Agenda simulados, preservando o painel; repetir o aceite com Google real
+- [x] Liberar funcionalidades do PWA apenas após confirmar PACIENTE em `GET /api/v1/auth/me`; tratar ausência de sessão e falha sem liberar telas protegidas
+- [x] Exibir a ADMIN/MEDICO uma mensagem de uso exclusivo do paciente e acesso ao painel web
+- [x] Adicionar manifesto, ícones, endereço inicial, escopo e instalação conforme suporte do navegador
+- [x] Adicionar service worker para arquivos estáticos e tela offline; excluir API, dados autenticados, convites, login e callbacks do cache
+- [x] Integrar o bloqueio offline existente e recuperar a sessão/dados necessários ao reconectar, sem reenviar escritas
+- [x] Reutilizar início, médicos, agendamento, consultas, histórico, agenda, cadastro e notificações do paciente
+- [x] Conferir layout móvel em viewport de teste, navegação, modais e ausência de rolagem horizontal; áreas seguras respeitadas pelo CSS
+- [ ] Validar teclado virtual e interação por toque nos aparelhos físicos da matriz de aceite
+- [x] Avisar sobre atualizações e aplicá-las por ação do usuário, preservando formulários e operações pendentes e recusando interrupção de outra janela do aplicativo
+- [x] Rodar build, typecheck, lint, testes unitários e de navegador sobre a versão de produção
+- [ ] Registrar navegadores, versões, dispositivos e resultados reais de instalação/login em HTTPS
 
 **Pronto quando**
 
-- [ ] APK instala e abre num Android 8.0+
-- [ ] O app chama a API publicada (BE-08) ou a local pela rede
+- [ ] O PWA instala e abre nos navegadores/dispositivos registrados na matriz de aceite
+- [x] PACIENTE acessa o aplicativo; ADMIN/MEDICO recebem a orientação de usar o painel, cujos fluxos existentes continuam funcionando em testes automatizados
+- [ ] Login, convite, sessão expirada, logout e Google Agenda funcionam no aplicativo instalado em HTTPS
+- [x] Sem conexão, aparece o bloqueio genérico; nenhum dado pessoal ou resposta da API é persistido e nenhuma escrita é reenviada automaticamente
+- [x] Atualizações não recarregam a interface durante uma operação/formulário sem ação do usuário
+- [x] A documentação registra a entrega PWA como substituta do APK e diferencia testes automatizados de validações reais
 
 **Requisitos deste cartão**
 
-- **RNF-007** — O aplicativo mobile (React + Capacitor) deve oferecer interface adequada a diferentes tamanhos de tela de celulares.
+- **RNF-007** — O PWA do paciente deve oferecer interface responsiva adequada a diferentes tamanhos de tela de celulares, teclado virtual e interação por toque.
 - **RNF-013** — O sistema deve possuir mecanismos de tratamento de falhas de comunicação com o backend.
-- **RNF-016** — O aplicativo mobile deve funcionar em Android 8.0 (API 26) ou superior.
+- **RNF-016** — Compatibilidade e instalação PWA devem ser comprovadas na matriz de navegadores, versões e dispositivos; não há geração de APK.
 
 **Links:** [arquitetura/ARQUITETURA.md](../arquitetura/ARQUITETURA.md)
 
@@ -1348,6 +1364,8 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 
 #### FE-02 — Implementar o login com Google no painel e no app
 
+> Critério vigente em 28/11: preservar o login OIDC já existente e validar seu retorno no PWA instalado, convites, cookies, CSRF, expiração e logout em HTTPS. Os textos abaixo sobre JWT, envio de idToken, senha de desenvolvimento, plugin Capacitor e cliente Android são histórico substituído pelo [guia OAuth](../api/INTEGRACAO-OAUTH.md). A implementação do PWA não deve reescrever o fluxo atual de autenticação.
+
 **Lista:** Em andamento · **Responsável:** Victor · **Prazo (proposta):** 25/11 · **Depende de:** BE-02, FE-01W, FE-01M, INF-01 · **Etiquetas:** Frontend, Mobile
 
 **Módulo do enunciado:** 1 — Cadastro e autenticação
@@ -1491,7 +1509,9 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 
 <a id="dec-01"></a>
 
-#### DEC-01 — Definir os clientes: painel web + app React + Capacitor
+#### DEC-01 — Definir os clientes: painel web + PWA do paciente
+
+> Revisão de produto de 28/11/2026: o PWA substitui integralmente Capacitor/APK. Painel e aplicativo reutilizarão o mesmo projeto React + Vite e a API existente. A entrada PWA será exclusiva de PACIENTE; ADMIN/MEDICO seguem no painel e o acesso web atual do paciente permanece. Esta decisão está registrada, mas a entrega PWA continua pendente no [FE-01M](#fe-01m). O registro de 15/11 abaixo é mantido como histórico e não impõe mais APK ou Android API 26.
 
 **Lista:** Concluído · **Responsável:** Luís · **Prazo (proposta):** 15/11 · **Depende de:** — · **Etiquetas:** Decisão da equipe, Documentação
 

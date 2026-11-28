@@ -7,7 +7,7 @@ O PostgreSQL determina consultas e disponibilidade. O calendário é uma cópia 
 1. No projeto Google Cloud existente, habilitar Google Calendar API e reutilizar **o mesmo cliente OAuth Web do SSO**, com os mesmos GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Não criar outro cliente.
 2. Configurar a tela de consentimento e usuários de teste. Autorizar `openid` e `https://www.googleapis.com/auth/calendar.events.owned` nesse fluxo adicional. Avaliar verificação OAuth para publicação; no modo de teste o consentimento e refresh tokens podem expirar.
 3. No mesmo cliente, manter `http://localhost:8080/login/oauth2/code/google` e adicionar `http://localhost:8080/api/v1/integracoes/google-agenda/callback` aos redirect URIs autorizados. Em produção cadastrar ambos com o endereço HTTPS público do backend.
-4. Configurar as variáveis abaixo no ambiente **do backend**. Não enviar segredos ou refresh tokens para React/Capacitor. Não é necessário SDK Google no frontend.
+4. Configurar as variáveis abaixo no ambiente **do backend**. Não enviar segredos ou refresh tokens para o painel React ou para o PWA do paciente, que substitui Capacitor/APK desde a decisão de 28/11. Não é necessário SDK Google no frontend.
 5. Habilitar a integração somente após configurar credenciais e chave. Com `GOOGLE_AGENDA_ENABLED=false` as demais APIs continuam funcionando e status informa `disponivel=false`.
 
 | Variável | Finalidade |
@@ -36,6 +36,8 @@ Somente é conectado quando existe refresh token utilizável. Se o Google não d
 Retorno fixo com `google_agenda=conectado` ou códigos: `consentimento_cancelado`, `consentimento_invalido`, `identidade_invalida`, `conta_google_diferente`, `escopo_nao_autorizado`, `reconexao_necessaria`, `google_conexao` e `google_<status>`. Exibir mensagens locais seguras, não o conteúdo bruto dos erros remotos. Sessão ausente retorna 401.
 
 ## Sincronização e desconexão
+
+Os campos `start.dateTime` e `end.dateTime` enviados ao Google usam ISO-8601/RFC3339 com deslocamento e segundos explícitos, inclusive `:00`. A correção usa `DateTimeFormatter.ISO_OFFSET_DATE_TIME` na criação e no reagendamento; o instante e o fuso de exibição continuam os mesmos. Testes de regressão cobrem minutos exatos, que antes podiam ser serializados sem segundos e resultar em rejeição do payload pelo provedor.
 
 Somente consultas criadas ou reagendadas depois da conexão são elegíveis; não há carga retroativa. Eventos utilizam `primary`, título genérico, início/fim no fuso America/Sao_Paulo e local opcional. Não contêm CPF, nascimento, e-mail, especialidade, motivo ou informações clínicas. PATCH altera apenas início/fim e preserva título, descrição e demais alterações pessoais.
 

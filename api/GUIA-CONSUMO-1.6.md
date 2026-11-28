@@ -1,4 +1,6 @@
-# Guia de consumo web/mobile — API 1.6.0
+# Guia de consumo web/PWA — API 1.6.1
+
+Decisão de clientes de 28/11/2026: o PWA exclusivo do paciente substitui Capacitor/APK, reutilizando o frontend e os contratos atuais. O backend continua autorizando cada operação pela sessão; detectar modo instalado não é uma permissão. A entrada `/app/` e o retorno OAuth fixo foram integrados sem reescrever login ou callbacks; testes usam redirecionamentos simulados e o aceite com Google/dispositivos reais permanece pendente. O cache do PWA não inclui a API; esta implementação não altera endpoints, corpos ou códigos de resposta.
 
 Atualização 1.6.1: Google Agenda usa o mesmo cliente OAuth Web do login, mantendo consentimento e callback separados. Não há mudança nos contratos de consumo. Conexões antigas incompatíveis informam requerReconexao=true; solicitar novo consentimento. Revogar o calendário pode exigir novo consentimento em um login futuro, sem encerrar a sessão HTTP atual.
 
@@ -31,4 +33,12 @@ Paginação: page começa em 0; size padrão 20, máximo 100; resposta `content,
 
 Google Agenda: status informa disponivel/conectado/sincronizacaoAtiva/requerReconexao/falhas. Conectar por navegação completa, com a sessão atual. Callback volta à URL fixa com código `google_agenda`; chamar status novamente. DELETE e reprocessamento exigem CSRF. Falhas de sincronização não significam falha da consulta. Sem backfill; desconexão mantém os eventos existentes. [Configuração e regras](GOOGLE-AGENDA.md).
 
-O contrato completo de campos, formatos e códigos é o [OpenAPI](openapi.yaml). Este trabalho não altera interfaces React ou Capacitor.
+O contrato completo de campos, formatos e códigos é o [OpenAPI](openapi.yaml). Este guia descreve o consumo da API pelo painel React e pelo PWA do paciente. A mudança de cliente não altera o contrato REST.
+
+## Histórico de ações e notificações não lidas
+
+As respostas de consultas e convites incluem o campo aditivo `historico`, uma lista de `{acao, responsavel, ocorridoEm}`. O responsável contém apenas `id` e o nome atual do usuário registrado como autor. A identidade nunca vem do corpo enviado pelo cliente. Autor ou data ausentes em registros antigos retornam nulos; a interface deve informar a ausência, sem atribuir a ação ao paciente ou ao usuário da sessão.
+
+Consultas incluem criação, reagendamentos registrados na Outbox, cancelamento e conclusão manual. A listagem e o detalhe mantêm as permissões existentes: ADMIN ou participante autorizado. Convites incluem emissão pelo administrador, utilização pelo destinatário validado e revogação. A migração V12 registra autor e instante das novas revogações, inclusive reemissão e mudança administrativa de e-mail; revogações antigas não recebem autoria fictícia. O histórico de convites permanece exclusivo de ADMIN e não recupera tokens.
+
+A contagem do sino usa `GET /notificacoes/me?somenteNaoLidas=true&page=0&size=1` e lê `totalElements`. Assim, a contagem não depende do tamanho da página nem exige novo endpoint. Marcar uma notificação como lida atualiza a contagem após o `204`, com consultas periódicas e ao voltar para a janela.

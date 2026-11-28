@@ -1,4 +1,4 @@
-# Atualização vigente — migrações V8–V11
+# Atualização vigente — migrações V8–V12
 
 Esta seção prevalece sobre descrições históricas de senha, JWT, email/.ics e conclusão indefinida abaixo. Usuário e dados pessoais V7 são preservados. Médico vinculado usa nome/email de Usuario; o nome profissional antigo fica opcional para novos vínculos e é conservado em legados sem usuário. V8 relaxa somente essa duplicação, sem apagar valores ou IDs.
 
@@ -7,6 +7,8 @@ V9 adiciona versão otimista e autoria/data de conclusão em agendamento. Estado
 V10 cria outbox_evento (consulta/versão/tipo/ator, motivo opcional criptografado) e outbox_entrega (consumidor/status/tentativas/próxima execução/lease/dono/erro sanitizado), com unicidade por evento/consumidor e deduplicação de notificações por evento/destinatário. Não há mensagem em memória como substituto de persistência.
 
 V11 cria google_agenda_conexao (usuário proprietário, refresh token criptografado, geração, autorização/desconexão/reconexão) e google_agenda_evento (consulta, proprietário, ID externo estável, calendário primary, estado/versão/tentativas/sincronização). Não armazena access tokens. Chaves do calendário são independentes das chaves cadastrais. Não existe importação de eventos pessoais ou fonte externa de disponibilidade.
+
+V12 acrescenta autor e instante de revogação a `convite_usuario`, preservando registros antigos sem atribuição fictícia. O histórico de consultas reutiliza autores já persistidos e eventos de reagendamento da Outbox. As respostas expõem somente ação, ID/nome atual do autor e instante; conclusões e revogações legadas sem auditoria permanecem identificadas como desconhecidas.
 
 Todos os novos vínculos preservam as FKs existentes. Migrações históricas permanecem imutáveis. Dados ausentes de legados não são inventados. [Detalhes da Outbox](../arquitetura/OUTBOX.md) e [Google Agenda](../api/GOOGLE-AGENDA.md).
 
@@ -54,11 +56,13 @@ Situação conferida no checkout local do backend em 21/11/2026: Flyway V1–V5,
 
 ## Decisões estruturais
 
+Atualização de clientes em 28/11/2026: o PWA exclusivo do paciente substitui a entrega Capacitor/APK, reutilizando o projeto React + Vite do painel e a API existente. ADMIN/MEDICO permanecem no painel; o acesso web atual do paciente é preservado. As menções anteriores a Capacitor são históricas. Essa decisão não exige alteração de tabelas, migrações ou permissões da API; o PWA foi implementado localmente em `/app/`, com aceite externo ainda pendente.
+
 | Decisão | Versão 1.1 | Justificativa |
 |---|---|---|
 | Banco | PostgreSQL 16+ | Confirmado: Flyway no backend e V1 aplicada. Integridade transacional e restrição de conflito de horários no próprio banco. |
 | Migrações | Flyway, `ddl-auto=validate` | O banco é definido pelas migrações; o Hibernate só confere se as entidades batem com ele. |
-| Clientes | Painel web e app React + Capacitor | Os dois consomem a mesma API REST. |
+| Clientes | Painel web e PWA do paciente (revisão de 28/11) | Mesmo projeto React + Vite e API REST; PWA substitui Capacitor/APK sem alterar o modelo de dados. |
 | Login | Google OIDC com sessão (V5) | Sem senha em qualquer ambiente; vínculo inicial controlado por convite ou Master. |
 | Perfis | `ADMIN`, `PACIENTE` e `MEDICO` (V6) | A recepcionista é o administrador; não há perfil próprio. |
 | Médico | Cadastro em `medico` ligado a um usuário `MEDICO` (V4) | O administrador cadastra o médico com o e-mail Google dele; o médico entra e vê a própria agenda. |

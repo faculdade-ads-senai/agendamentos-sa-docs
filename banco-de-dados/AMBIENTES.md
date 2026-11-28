@@ -36,7 +36,7 @@ Nos dois ambientes a estrutura vem das mesmas migrações Flyway do backend. Nin
    SESSION_COOKIE_SECURE=false
    ```
 
-3. Rode o backend. Na primeira subida o Flyway aplica V1 a V5.
+3. Rode o backend. Na primeira subida de um banco novo o Flyway aplica V1 a V12; em banco existente, aplica somente as migrações pendentes, preservando os dados.
 4. Para demonstração, configure primeiro as variáveis Google e MASTER_EMAIL. O script `scripts/demo-local.ps1` usa PostgreSQL na porta 5433 e banco `agenda_sa_demo`; o perfil dev carrega dados fictícios, sem senhas e sem acesso automático. Entre com a conta Google Master real e emita convites para contas reais. Não existem credenciais Demo@1234 ou login dev por senha. Não apague banco com dados para renovar datas; use apenas ambiente descartável quando precisar recriar a demonstração.
 5. Para conferir as restrições do banco, rode [validacao_restricoes.sql](validacao_restricoes.sql) no DBeaver, pgAdmin ou psql. Ele desfaz tudo no fim.
 
@@ -56,15 +56,15 @@ Recriação de banco é somente para ambientes descartáveis e após conferir o 
 2. Projeto `agendamentos-sa`, PostgreSQL 17, região AWS São Paulo (`sa-east-1`) se ela aparecer na lista. Se não aparecer, use a mesma região onde o backend for publicado.
 3. Banco `agenda_sa` (o Neon cria um `neondb` padrão; crie o `agenda_sa` em Databases ou use `DB_NAME=neondb`).
 4. Em **Connect**, copie host, usuário e senha da conexão direta (o host sem `-pooler`).
-5. Primeira subida: um `.env` com os dados de produção e o backend rodando **sem** o perfil `dev`. O Flyway cria a `flyway_schema_history` e aplica V1 a V5.
+5. Primeira subida: configure as variáveis privadas do ambiente de produção e rode o backend **sem** o perfil `dev`. O Flyway cria a `flyway_schema_history` em banco novo e aplica V1 a V12; em banco existente, aplique as migrações pendentes após backup, sem recriar dados.
 
    ```properties
-   spring.datasource.url=jdbc:postgresql://<host-do-neon>/agenda_sa?sslmode=require
+   SPRING_DATASOURCE_URL=jdbc:postgresql://<host-do-neon>/agenda_sa?sslmode=require
    DB_USERNAME=<usuario>
    DB_PASSWORD=<senha>
    ```
 
-   A linha `spring.datasource.url` substitui a URL montada pelo `application.yaml` e força conexão criptografada, que o Neon exige.
+   A variável `SPRING_DATASOURCE_URL` substitui a URL montada pelo `application.yaml` e exige conexão criptografada com o banco.
 
 6. Conferência no SQL Editor do Neon:
 
@@ -72,7 +72,7 @@ Recriação de banco é somente para ambientes descartáveis e após conferir o 
    SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;
    ```
 
-   Devem aparecer V1 a V5 com `success = true`.
+   Devem aparecer V1 a V12 com `success = true`. A V12 registra novas revogações com autor/data; ausência de autoria antiga não deve ser preenchida artificialmente.
 
 7. Primeiro administrador: configure MASTER_EMAIL, GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no serviço. Após Flyway V5, o ApplicationRunner cria o Master automaticamente e sem senha. Não execute o antigo criar-admin.sql. Cadastros comuns precisam de convite; o Master vincula seu primeiro sub ao e-mail Google verificado configurado.
 
@@ -82,7 +82,7 @@ Recriação de banco é somente para ambientes descartáveis e após conferir o 
 - Configure `FRONTEND_URL`, `BACKEND_URL` e `CORS_ALLOWED_ORIGINS` com os domínios reais. Use `SESSION_COOKIE_SECURE=true`; SameSite=Lax se estiverem no mesmo site, ou None + HTTPS se necessário e validado.
 - `SESSION_TIMEOUT=30m` e `INVITE_TTL=PT24H` são os padrões. Não configure JWT_SECRET; não há JWT próprio.
 - OIDC solicita apenas openid/email/profile. Google Cloud em teste exige test users; entrar no Google não dispensa cadastro/convite no Agenda SA.
-- Guarde o client secret somente no backend. Valide sessão/cookies no APK e no domínio publicado; a integração mobile está pendente, sem fallback por token.
+- Guarde o client secret somente no backend. Desde a decisão de 28/11, valide sessão/cookies e retorno OAuth no PWA instalado e no painel publicado em HTTPS. O PWA substitui Capacitor/APK; não há cliente Android ou fallback por token. A validação do aplicativo instalado está pendente.
 - Sessões são locais à instância: múltiplas instâncias exigem afinidade ou armazenamento compartilhado.
 
 ### Regras

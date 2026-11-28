@@ -1,3 +1,16 @@
+# Decisão vigente — aplicativo do paciente em PWA (28/11/2026)
+
+Por decisão de produto, o PWA substitui integralmente a entrega mobile em React + Capacitor e a geração de APK. O aplicativo do paciente reutilizará o projeto React + Vite atual e a API REST existente. Esta decisão substitui as referências anteriores a Capacitor, APK, cliente OAuth Android e à compatibilidade definida pela API do Android; os trechos históricos permanecem para rastreabilidade.
+
+- O acesso às funcionalidades da entrada PWA será exclusivo do perfil PACIENTE, confirmado pela sessão do backend. ADMIN e MEDICO usarão o painel web; o acesso web já existente do paciente permanece disponível.
+- Instalação e abertura em janela própria serão oferecidas nos navegadores compatíveis. Detectar o modo de exibição não substitui autenticação ou autorização, nem impede por si só a instalação de atalhos por outros perfis.
+- Login Google OIDC, cookies HttpOnly, CSRF, convites e consentimento separado do Google Agenda seguem o contrato atual. O retorno ao aplicativo instalado deverá ser validado sem reescrever o fluxo de login existente.
+- As funcionalidades exigirão conexão. Somente arquivos estáticos e a tela genérica de falta de conexão poderão ser armazenados pelo futuro service worker; respostas da API, tokens, dados pessoais e links de convite não poderão ser armazenados no cache do aplicativo.
+- Quedas de conexão não gerarão fila de operações nem repetição automática de escritas. Antes de repetir uma alteração sem resposta, o usuário deverá conferir o histórico.
+- RNF-007 e RNF-016 passam a ter os critérios PWA descritos na tabela abaixo. A matriz de navegadores, versões e dispositivos será registrada após validação, sem presumir compatibilidade universal ou Android 8.0.
+
+Estado em 28/11/2026: implementação local em `/app/`, com manifesto, ícones, instalação conforme suporte e service worker restrito a arquivos estáticos. Testes no build de produção verificam bloqueio por perfil, critérios de instalação, retorno OAuth simulado, logout, cache, abertura offline, reconexão e atualizações por ação do usuário. A interface genérica abre offline após o primeiro acesso online/ativação do worker, sem exibir dados protegidos. Publicação HTTPS, Google real e aparelhos físicos ainda exigem aceite; o estado online do navegador não comprova disponibilidade da API.
+
 # Atualização vigente — backend REST 1.6.0
 
 As decisões desta seção prevalecem sobre referências históricas incompatíveis abaixo: notificações somente internas, com lembrete nas próximas 24h; Google Agenda opcional do paciente, consentimento independente do SSO, sem importação de compromissos. PostgreSQL continua fonte oficial. Processamento persistente por Transactional Outbox, sem RabbitMQ/Kafka. [Contratos](../api/openapi.yaml) e [Outbox](../arquitetura/OUTBOX.md).
@@ -20,7 +33,7 @@ Dados recuperáveis ficam em Usuario com AES-256-GCM; CPF normalizado sem pontua
 
 Versão 1.3 — 21/11/2026. Migrado do documento "Trabalho SA - Desenvolvimento WEB" (Google Drive do grupo), versão de 26/10/2026. A partir de agora este arquivo é a versão oficial; o documento do Drive não é mais atualizado.
 
-Clientes: painel web para o administrador (React + Vite) e aplicativo React + Capacitor para o paciente (Android), conforme decisão do grupo de 15/11/2026. Os dois usam a mesma API REST. Onde fica a tela do médico está em decisão (DEC-04).
+Clientes vigentes em 28/11/2026: painel web para ADMIN e MEDICO e PWA exclusivo do PACIENTE, reutilizando React + Vite e a mesma API REST. O acesso web do paciente permanece disponível. A entrega Capacitor/APK definida em 15/11 foi substituída pela decisão no início deste documento.
 
 Perfis da versão 1 (decisão de 17/11/2026, DEC-02): Paciente, Médico e Administrador. O administrador faz também o papel da recepcionista. Todos entram com a conta Google.
 
@@ -139,7 +152,7 @@ Os requisitos não funcionais estabelecem padrões técnicos e de qualidade espe
 | RNF-004 | Segurança | O sistema deve implementar controle de acesso baseado nos perfis de paciente, médico e administrador. |
 | RNF-005 | Desempenho | As consultas de disponibilidade devem apresentar respostas em até 3 segundos em condições normais de utilização. |
 | RNF-006 | Desempenho | O sistema deve suportar, inicialmente, pelo menos 50 usuários simultâneos sem perda de funcionalidades. |
-| RNF-007 | Usabilidade | O aplicativo mobile (React + Capacitor) deve oferecer interface adequada a diferentes tamanhos de tela de celulares. |
+| RNF-007 | Usabilidade | O PWA do paciente deve oferecer interface responsiva adequada a diferentes tamanhos de tela de celulares, teclado virtual e interação por toque. |
 | RNF-008 | Usabilidade | O painel administrativo deve apresentar interface responsiva para computadores e tablets. |
 | RNF-009 | Arquitetura | O sistema deve utilizar APIs REST para comunicação entre os componentes. |
 | RNF-010 | Arquitetura | O backend deve permitir a separação das responsabilidades de autenticação, cadastro, agenda e agendamento. |
@@ -148,7 +161,7 @@ Os requisitos não funcionais estabelecem padrões técnicos e de qualidade espe
 | RNF-013 | Disponibilidade | O sistema deve possuir mecanismos de tratamento de falhas de comunicação com o backend. |
 | RNF-014 | Manutenibilidade | O código-fonte deve seguir uma organização modular e padrões de desenvolvimento definidos pela equipe. |
 | RNF-015 | Privacidade | O tratamento dos dados pessoais deve observar os requisitos aplicáveis da LGPD. |
-| RNF-016 | Compatibilidade | O aplicativo mobile deve funcionar em Android 8.0 (API 26) ou superior. |
+| RNF-016 | Compatibilidade | O aplicativo do paciente deve funcionar em navegadores móveis compatíveis e oferecer instalação PWA onde houver suporte. Navegadores, versões e dispositivos aceitos devem constar da matriz de validação; não há geração de APK nem requisito de API mínima do Android. |
 | RNF-017 | Integração | As APIs devem utilizar JSON como formato padrão para troca de dados. |
 | RNF-018 | Testabilidade | As funcionalidades críticas de autenticação e agendamento devem possuir testes automatizados. |
 | RNF-019 | Arquitetura (sistemas distribuídos) | As notificações devem ser registradas na mesma transação da operação que as origina e enviadas por um processo assíncrono, sem bloquear o agendamento, com registro de tentativas e reenvio em caso de falha. |
@@ -170,8 +183,8 @@ O RNF-019 atende ao item da SA que pede pelo menos um conceito de sistemas distr
 | RNF-002 | O sistema não guarda senha (18/11). | Login pelo Google. |
 | RNF-004 | Inclui o perfil médico (18/11). | O médico entra no sistema na versão 1. |
 | RNF-001 | HTTPS obrigatório no ambiente publicado; HTTP aceito no desenvolvimento local. | Evita exigir certificado na máquina de cada integrante. |
-| RNF-007 | Cita React + Capacitor. | Decisão do grupo de 15/11. |
-| RNF-016 | Android 8.0 (API 26) ou superior (confirmado em 18/11). | O texto anterior não definia a versão. |
+| RNF-007 | Histórico: React + Capacitor, decidido em 15/11. Vigente desde 28/11: PWA responsivo do paciente. | Substituição da entrega Capacitor/APK por PWA. |
+| RNF-016 | Histórico: Android 8.0/API 26, confirmado em 18/11. Vigente desde 28/11: matriz de navegadores/dispositivos e instalação PWA. | A compatibilidade passa a ser validada no navegador, sem gerar APK. |
 | RNF-019 | Novo (confirmado em 18/11). | Conceito de sistemas distribuídos da SA. |
 
 ## Atualização de autenticação solicitada em 21/11/2026

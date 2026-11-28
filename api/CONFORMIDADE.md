@@ -1,4 +1,21 @@
-## Conformidade vigente — backend 1.6.1
+## Conformidade vigente — entrega integrada 1.6.1 (28/11/2026)
+
+Esta seção prevalece sobre as matrizes históricas abaixo. O painel agora consome as operações implementadas de médicos, agenda, bloqueios, disponibilidade, consultas, convites, notificações e Google Agenda, reutilizando cookies e CSRF. Filtros/rotas planejados não foram inventados. A recuperação administrativa da Outbox permanece no backend e não é exposta na interface.
+
+| Entrega | Estado local | Limite de validação |
+|---|---|---|
+| Tipagens, serviços e páginas REST faltantes | Integrados; estados de carregamento, vazio, erro e permissões | API simulada nos testes de navegador; autorização verificada no backend |
+| Home do paciente e do médico | Implementadas sobre dados/regras existentes | Sem prontuário, presença, faltas, convênio, triagem ou novas permissões |
+| Históricos de consultas e convites | Campo aditivo `historico`, autoria e data; V12 registra revogação | Legados sem autor/data permanecem desconhecidos |
+| Google Agenda | Controles dentro da Agenda do paciente; consentimento separado | Gateway simulado; datas com segundos explícitos; aceite Google real pendente |
+| Notificações | Contagem por `totalElements`, atualização após leitura e consulta periódica | Apenas avisos internos; sem push |
+| PWA em `/app/` | Manifesto/ícones, escopo restrito, cache estático, bloqueio offline e atualização por ação do usuário | Critérios de instalação em Edge; aceite HTTPS/aparelhos reais pendente |
+
+Validação registrada: frontend com 18 testes unitários, 53 de regressão e 16 PWA aprovados, além de build/typecheck/lint. Backend: `mvn package` com 161 testes encontrados, 158 aprovados, 3 opcionais ignorados e nenhuma falha/erro. Login, callbacks e CSRF existentes foram preservados; testes simulados não comprovam retorno OAuth entre contextos de navegador em aparelho físico.
+
+O contrato permanece 1.6.1 com campos aditivos de histórico; a migração V12 não modifica login ou permissões. A revisão anterior de compartilhamento do cliente OAuth não exigia migração; a autoria acrescentada posteriormente nesta entrega exige V12. A publicação Render/Neon e a definição do roteiro de frontend/proxy continuam pendentes.
+
+## Histórico — implementação do backend 1.6.1 anterior à integração do painel
 
 Na revisão 1.6.1, SSO e Google Agenda compartilham GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET. Login continua sem escopo Calendar; consentimento, callback e armazenamento de refresh tokens permanecem separados. Conexões do cliente anterior exigem reconexão. A desconexão mantém revogação no Google e sessão HTTP local, mas pode exigir novo consentimento em login futuro. Não há mudança de endpoints/DTOs nem migração de banco.
 

@@ -2,11 +2,11 @@
 
 # Integração Google OIDC — execução e validação
 
-Contrato atual: [OpenAPI 1.4.0](openapi.yaml). Diagnóstico e limites por endpoint: [matriz de conformidade](CONFORMIDADE.md). Perfis exclusivos: ADMIN, MEDICO, PACIENTE. O histórico 1.3.0 foi preservado em `historico/` e não descreve a autenticação atual.
+Contrato atual: [OpenAPI 1.6.1](openapi.yaml), migrações V1–V12. Diagnóstico e limites por endpoint: [matriz de conformidade](CONFORMIDADE.md). Perfis exclusivos: ADMIN, MEDICO, PACIENTE. O histórico 1.3.0 foi preservado em `historico/` e não descreve a autenticação atual. O PWA em `/app/` reutiliza este login e seus callbacks; não existe cliente OAuth Android ou troca de idToken pelo frontend.
 
 ## Configuração local
 
-Requisitos: Java 21, Maven, Node compatível com Vite 7 e PostgreSQL 16+. Crie um banco local vazio, por exemplo `CREATE DATABASE agenda_sa;`, sem apontar o ambiente local para produção. Flyway aplica V1–V6; Hibernate apenas valida. Em banco existente, faça backup e revise a V5 (remoção histórica de senha) antes de atualizar. A nova V6 somente renomeia ADMINISTRADOR para ADMIN e mantém IDs, vínculos, Master e registros.
+Requisitos: Java 21, Maven, Node compatível com Vite 7 e PostgreSQL 16+. Para um ambiente novo, use um banco local dedicado, sem apontar o desenvolvimento para produção. Flyway aplica V1–V12; Hibernate apenas valida. Em banco existente, faça backup e aplique as migrações versionadas, sem recriar os dados. V6 renomeia ADMINISTRADOR para ADMIN; V12 acrescenta autoria/data de revogação de convites, preservando registros antigos sem autoria fictícia. Detalhes de V8–V12 estão no [modelo de dados](../banco-de-dados/MODELO_DADOS.md).
 
 Na raiz do backend, copie `.env.example` para `.env` e configure:
 

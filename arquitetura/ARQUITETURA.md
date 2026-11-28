@@ -1,3 +1,15 @@
+# Decisão vigente — PWA substitui Capacitor/APK (28/11/2026)
+
+O aplicativo do paciente será entregue como PWA do mesmo projeto React + Vite utilizado pelo painel. A entrada do PWA será exclusiva de PACIENTE, com o perfil obtido da sessão existente. ADMIN e MEDICO continuam no painel web; o acesso web atual do paciente permanece disponível. A entrega não inclui Capacitor, projeto Android, geração/assinatura de APK ou plugin nativo de login Google.
+
+Implementação local: entrada `/app/` com o mesmo `src/main.jsx`; manifesto, endereço inicial e escopo `/app/`; ícones gerados a partir do símbolo existente; service worker produzido pelo build Vite em `/app/sw.js`, registrado somente em produção. O painel raiz continua sem manifesto e fora do controle do worker. A entrada obtém o perfil por `GET /api/v1/auth/me` e monta as telas existentes apenas para PACIENTE. A detecção de modo instalado adapta a interface e não é um limite de autorização. Os endpoints continuam protegidos pelo backend.
+
+O backend mantém o retorno OAuth fixo ao painel. Antes de navegar ao login ou consentimento Calendar a partir do aplicativo, um marcador de retorno guarda somente um timestamp em sessionStorage, válido por 15 minutos. Na mesma aba, o bootstrap da raiz consome o marcador e encaminha para `/app/`, preservando apenas os parâmetros `auth_error`/`google_agenda`. Não há destino arbitrário, identidade ou token persistido. O botão de abrir o painel limpa o marcador. Sem acesso ao armazenamento ou com retorno em outro contexto, o fluxo original permanece no painel; o paciente pode abrir `/app/` novamente. Continuidade de cookies/retorno entre contextos reais continua sujeita ao aceite por dispositivo.
+
+O service worker não deve interceptar ou armazenar respostas autenticadas, API, convites, login ou callbacks OAuth. Não haverá armazenamento offline de dados pessoais nem fila/repetição automática de escritas. Mudanças de versão deverão preservar formulários em andamento e solicitar a atualização ao usuário. A matriz de compatibilidade será documentada com os resultados efetivos de validação.
+
+Estado: implementação local e testes automatizados concluídos; publicação HTTPS e aceite com Google/dispositivos reais pendentes. O bloqueio offline verifica a sessão antes de liberar o PWA na reconexão. A disponibilidade é atualizada sem reenviar escritas; páginas com formulário modal aberto adiam sua atualização até o fechamento para preservar o preenchimento. As árvores de pastas Capacitor abaixo descrevem a proposta anterior, substituída por esta decisão. Detalhes de publicação e matriz de validação estão no README do frontend. [Requisitos](../requisitos/REQUISITOS.md), [FE-01M](../organizacao/BACKLOG.md#fe-01m) e [autenticação vigente](../api/INTEGRACAO-OAUTH.md).
+
 # Decisões vigentes — REST 1.6.0
 
 Esta atualização prevalece sobre decisões históricas incompatíveis abaixo. O backend implementa médicos, agendas, bloqueios, disponibilidade, agendamentos e notificações com as sessões OIDC/CSRF/CORS existentes. Controller valida contrato; Service aplica regras/transação; repositórios JPA cuidam das entidades; JDBC parametrizado atende projeções, filas e locks PostgreSQL.
@@ -18,8 +30,8 @@ Notificações somente internas nesta entrega; email/Brevo/.ics ficam fora. Goog
 
 ```mermaid
 flowchart LR
-    web["Painel web<br>React + Vite<br>(administrador)"] -->|HTTPS + JSON| api
-    app["App Android<br>React + Capacitor<br>(paciente)"] -->|HTTPS + JSON| api
+    web["Painel web<br>React + Vite<br>(ADMIN e MEDICO; acesso web do PACIENTE preservado)"] -->|HTTPS + JSON| api
+    app["PWA /app/<br>Mesmo projeto React + Vite<br>(PACIENTE)"] -->|HTTPS + JSON| api
     web & app -. "Entrar com Google" .-> google["Google<br>(login)"]
     api -. "Authorization Code + OIDC<br>callback e sessão segura" .-> google
     api["API REST<br>Spring Boot 4 / Java 21"] -->|JDBC + Flyway| db[("PostgreSQL<br>produção: Neon")]
@@ -34,7 +46,7 @@ Decisões de 17/11/2026 (DEC-02): o login é só pela conta Google; a atualizaç
 |---|---|---|---|
 | API | Spring Boot 4.1, Java 21, Spring Data JPA, Flyway, Spring Security | `faculdade-ads-senai/agendamentos-sa-backend` | CRUD de usuários pronto; agenda, bloqueios e horários disponíveis no PR #2 |
 | Painel web | React 19, Vite, Tailwind CSS (JavaScript) | `VictorKLing/frontend-agendamento` | Login e usuários integrados |
-| App do paciente | React, Vite, Capacitor (Android) | a criar | Não iniciado |
+| App do paciente (revisão de 28/11) | PWA React + Vite, substitui o Capacitor da proposta de 15/11 | Mesmo projeto do frontend | Implementado localmente; aceite externo pendente |
 | Banco | PostgreSQL 16+ | migrações no backend (`src/main/resources/db/migration`) | V1, V2 e V3 prontas; produção no Neon (ver [ambientes](../banco-de-dados/AMBIENTES.md)) |
 | Documentação | Markdown e OpenAPI | `agendamentos-sa-docs` (este) | Versão 1.1 |
 
@@ -58,7 +70,7 @@ O checkout do backend contém os módulos `com.agendaSa.auth`, `usuarios` e `con
 - Convites: `/convite/{token}`, hash no banco, contexto associado ao state OAuth, ativação e consumo na mesma transação com bloqueio de linha.
 - Master: ApplicationRunner transacional e idempotente por `MASTER_EMAIL`, sem senha ou convite.
 - Clientes web: cookies com `credentials: include`, CSRF nas escritas e POST de logout. Nenhum token de acesso em sessionStorage/localStorage.
-- Mobile: validar navegador do sistema, retorno ao app, continuidade da sessão/cookies e SameSite/CORS em APK real no FE-02. O fluxo nativo de envio de idToken não faz parte do contrato atual; integração mobile ainda não foi comprovada.
+- Mobile (critério revisado em 28/11): validar o PWA instalado, retorno OAuth, continuidade da sessão/cookies e SameSite/CORS no domínio HTTPS e nos navegadores/dispositivos da matriz de aceite. Não há APK ou fluxo nativo de envio de idToken; a integração no PWA instalado ainda não foi comprovada.
 - Sessões ficam na instância. Publicação com múltiplas instâncias exige afinidade ou armazenamento compartilhado; não adicionar JWT como alternativa.
 ## Estruturas planejadas
 
@@ -130,7 +142,9 @@ src/
             └── migration/
 ```
 
-### Aplicativo mobile, versão em JavaScript
+### Histórico substituído: aplicativo Capacitor em JavaScript
+
+Esta árvore representa a proposta anterior. A entrega vigente é PWA no frontend existente, conforme a decisão de 28/11 no início deste documento.
 
 Arquivo de origem: `Arquitetura-frontend.txt`.
 
@@ -229,7 +243,9 @@ agenda-sa-mobile/
 └── .gitignore
 ```
 
-### Aplicativo mobile, versão em TypeScript
+### Histórico substituído: aplicativo Capacitor em TypeScript
+
+Esta árvore também foi substituída pela entrega PWA em React/JSX no frontend existente.
 
 Arquivo de origem: `Arquitetura-FrontEnd-Mobile.txt`.
 

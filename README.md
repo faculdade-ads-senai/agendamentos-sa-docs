@@ -1,8 +1,10 @@
-> Contrato atual 1.5.0: [cadastro completo e proteção de dados pessoais](api/DADOS-PESSOAIS.md), migrações V1–V7. Nome, CPF, nascimento e e-mail para todos os perfis; ADMIN administra dados pessoais e os demais alteram somente nome/contato próprios.
+> Contrato vigente: [OpenAPI 1.6.1](api/openapi.yaml), migrações V1–V12, painel integrado e PWA do paciente em `/app/`. Histórico administrativo de consultas/convites inclui responsável e data; ausência de autoria em registros antigos não é preenchida artificialmente. [Cadastro e proteção de dados pessoais](api/DADOS-PESSOAIS.md).
 
-> Atualização 22/11/2026: contrato atual 1.4.0, perfis ADMIN/MEDICO/PACIENTE e migrações V1–V6. V6 renomeia ADMINISTRADOR para ADMIN sem excluir registros. Menções à V5 e a perfis anteriores abaixo preservam o histórico. Execução e validação: [guia OAuth](api/INTEGRACAO-OAUTH.md).
+> Histórico de 22/11/2026: contrato 1.4.0 e migrações V1–V6. V6 renomeou ADMINISTRADOR para ADMIN sem excluir registros. Menções a versões anteriores abaixo preservam o histórico. Execução e configuração atuais: [guia OAuth](api/INTEGRACAO-OAUTH.md).
 
 # Agendamentos SA — Documentação
+
+> Decisão de produto de 28/11/2026: o PWA do paciente substitui integralmente a entrega React + Capacitor/APK. ADMIN e MEDICO continuam no painel web; o paciente mantém também o acesso web existente. A implementação local está disponível em `/app/`, com instalação, cache estático e bloqueio offline testados; publicação HTTPS e aceite Google/dispositivos reais permanecem pendentes. Referências anteriores a Capacitor, APK e cliente OAuth Android ficam como histórico. Consulte os [requisitos vigentes](requisitos/REQUISITOS.md) e o [FE-01M revisado](organizacao/BACKLOG.md#fe-01m).
 
 Documentação compartilhada do sistema de agendamento de consultas, a Situação de Aprendizagem (SA) de Desenvolvimento de Sistemas Web, Desenvolvimento de Sistemas Móveis e Desenvolvimento de Sistemas Distribuídos (SENAI).
 
@@ -27,10 +29,30 @@ Este repositório substitui a pasta do Google Drive. Requisitos, arquitetura, ba
 | Repositório | Conteúdo |
 |---|---|
 | [`faculdade-ads-senai/agendamentos-sa-backend`](https://github.com/faculdade-ads-senai/agendamentos-sa-backend) | Backend Spring Boot e migrações do banco (privado; até 16/11 era `yuriOdsz/agendamentos-sa`) |
-| `VictorKLing/frontend-agendamento` | Painel web (React + Vite) e, provavelmente, o app do paciente: o Capacitor gera o APK do mesmo projeto React (a confirmar com o Victor) |
+| `VictorKLing/frontend-agendamento` | Painel web e PWA exclusivo do paciente em `/app/`, no mesmo projeto React + Vite. Implementação local concluída; aceite externo pendente. Substitui o APK. |
 | [`faculdade-ads-senai/agendamentos-sa-docs`](https://github.com/faculdade-ads-senai/agendamentos-sa-docs) | Esta documentação (pública; até 18/11 era `luisctorrens/agendamentos-sa-docs`) |
 
-## Decisões da versão 1
+## Entrega integrada em 28/11/2026
+
+O frontend completa os módulos REST documentados, com consulta/detalhes de médicos, cadastro profissional, convites, ações de consulta e Google Agenda dentro da Agenda. O painel exibe homes específicas de paciente e médico, autoria nos históricos e contagem total de notificações não lidas. A recuperação técnica de entregas Outbox não é exposta na interface.
+
+O backend acrescenta histórico administrativo e a migração V12 de autoria de revogação de convites. A formatação de datas enviadas ao Google Agenda foi corrigida para sempre incluir os segundos. Sessão, login Google, CSRF, permissões e disponibilidade permanecem controlados pelo servidor.
+
+Validação registrada: frontend com build/typecheck/lint aprovados, 18 testes unitários, 53 de regressão no navegador e 16 PWA no build de produção; backend com `mvn package`, 161 testes encontrados, 158 aprovados e 3 opcionais ignorados, sem falhas/erros. Simulações locais não equivalem a aceite em Google, banco de produção ou aparelho físico. [Conformidade atual](api/CONFORMIDADE.md).
+
+Publicação é a próxima etapa: Render para o backend e Neon/PostgreSQL para o banco estão documentados. A publicação do frontend em Vercel e seu roteiro de proxy/cookies/OAuth ainda precisam de definição e validação. Nenhuma infraestrutura foi criada ou publicada nesta entrega.
+
+Referências dos commits locais de implementação que acompanham esta documentação:
+
+| Repositório | Branch | Commit | Conteúdo |
+|---|---|---|---|
+| Frontend | `main` | `8739c8d6b2601b9f14dfc4527109b78d8c2e5638` | Módulos REST, homes, históricos, notificações e PWA do paciente |
+| Backend | `master` | `ee78860b79e516cfade02e8c2bdc26da0477414f` | Históricos com autoria, V12, correção Calendar e testes |
+| Backend | `master` | `07a5ec9` | Ajustes de desenvolvimento preexistentes, em commit separado |
+
+Este registro identifica os commits locais; não comprova push, merge, atualização do quadro externo ou publicação em produção.
+
+## Decisões históricas da versão 1
 
 O grupo fechou as decisões técnicas em sala em 17/11/2026 (DEC-02 e DEC-03). Em resumo:
 
@@ -45,11 +67,11 @@ A tabela completa está em [Decisões da versão 1](banco-de-dados/MODELO_DADOS.
 
 A atualização de 21/11 está descrita nos [requisitos](requisitos/REQUISITOS.md#atualização-de-autenticação-solicitada-em-21112026), no [contrato 1.4.0](api/openapi.yaml) e na V5 do [modelo](banco-de-dados/MODELO_DADOS.md). O código foi conferido no checkout local do backend; merge, publicação, sincronização do Trello e validação com Google real não foram presumidos.
 
-Ainda em aberto (DEC-04, no Trello):
+Estado implementado localmente para os pontos antes registrados em DEC-04:
 
-- Onde fica a tela do médico: no painel web ou no app.
-- Como a consulta vira `CONCLUIDA`: sozinha, depois do horário, ou o médico marca.
-- Painel e app no mesmo projeto React (a confirmar com o Victor).
+- O médico utiliza o painel web; o PWA é exclusivo do paciente.
+- ADMIN ou médico responsável conclui a consulta manualmente após o fim, com autoria e repetição idempotente.
+- Painel e PWA compartilham o projeto React existente. O quadro externo não foi sincronizado por esta revisão local.
 
 ## Módulos do sistema
 
