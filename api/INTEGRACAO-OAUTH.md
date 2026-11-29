@@ -72,6 +72,8 @@ Na administração, crie o usuário sem senha e use **Gerar convite** na listage
 
 ## Proxy, mock e publicação
 
+O roteiro específico Render/Vercel/Neon e os nomes das variáveis estão em [AMBIENTES.md](../banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon). Na topologia preparada, o navegador inicia login, acessa API e abre convites pelo domínio Production da Vercel, que encaminha essas rotas ao Render. Os callbacks públicos registrados no Google usam esse mesmo domínio. Isso preserva o fluxo existente com cookie de sessão; não misture início de login direto no host Render com retorno no host Vercel.
+
 Base vazia usa o proxy Vite para `/api`, `/oauth2`, `/login/oauth2` e `/convite`. Ele preserva cabeçalhos e cookies. O callback local continua no backend 8080; use sempre `localhost`, sem misturar com `127.0.0.1`, pois cookies são por host. Em produção, o proxy do servidor web deve encaminhar os mesmos caminhos se a base for vazia; o proxy Vite não faz parte dos arquivos estáticos publicados.
 
 `VITE_USE_MOCK=true` ativa explicitamente a demonstração em memória, identificada na tela de login. Recarregar reinicia sessão e alterações simuladas. Os mocks não acessam Google e nunca substituem a API real após uma falha. Não use esse modo para validar OAuth.

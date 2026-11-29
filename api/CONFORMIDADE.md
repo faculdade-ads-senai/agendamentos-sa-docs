@@ -13,7 +13,7 @@ Esta seção prevalece sobre as matrizes históricas abaixo. O painel agora cons
 
 Validação registrada: frontend com 18 testes unitários, 53 de regressão e 16 PWA aprovados, além de build/typecheck/lint. Backend: `mvn package` com 161 testes encontrados, 158 aprovados, 3 opcionais ignorados e nenhuma falha/erro. Login, callbacks e CSRF existentes foram preservados; testes simulados não comprovam retorno OAuth entre contextos de navegador em aparelho físico.
 
-O contrato permanece 1.6.1 com campos aditivos de histórico; a migração V12 não modifica login ou permissões. A revisão anterior de compartilhamento do cliente OAuth não exigia migração; a autoria acrescentada posteriormente nesta entrega exige V12. A publicação Render/Neon e a definição do roteiro de frontend/proxy continuam pendentes.
+O contrato permanece 1.6.1 com campos aditivos de histórico; a migração V12 não modifica login ou permissões. A revisão anterior de compartilhamento do cliente OAuth não exigia migração; a autoria acrescentada posteriormente nesta entrega exige V12. Arquivos e roteiro de deploy Render/Vercel/Neon estão preparados, com proxy de mesma origem, saúde na rota existente e cache restrito a estáticos. Provisionamento, URLs finais e aceite real continuam pendentes. [Roteiro de publicação](../banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon).
 
 ## Histórico — implementação do backend 1.6.1 anterior à integração do painel
 

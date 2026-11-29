@@ -44,10 +44,12 @@ Recriação de banco é somente para ambientes descartáveis e após conferir o 
 
 ## Produção (Neon)
 
+O roteiro integrado de publicação está na seção [Render, Vercel e Neon](#publicação-render-vercel-e-neon). A configuração do projeto separa a origem interna da API no Render do endereço público usado pelo navegador, convites e callbacks Google.
+
 ### Por que o Neon
 
-- Gratuito sem prazo de validade, com 1 GB por projeto, que sobra para a SA.
-- Não pausa o projeto por falta de uso. Ele só desliga o processamento depois de alguns minutos parado e religa na conexão seguinte. O Supabase gratuito, por exemplo, pausa o projeto depois de 7 dias sem uso, o que é arriscado perto da apresentação.
+- PostgreSQL gerenciado com conexão JDBC/SSL, sem instalar o banco no serviço da API.
+- Capacidade, suspensão por inatividade e retenção de backups dependem do plano e da configuração atual do projeto; confira esses limites no console antes do aceite operacional.
 - PostgreSQL 17 com a extensão `btree_gist`, que a V1 usa para barrar horários sobrepostos.
 
 ### Como criar
@@ -78,12 +80,115 @@ Recriação de banco é somente para ambientes descartáveis e após conferir o 
 
 ### Configuração de autenticação publicada
 
-- `GOOGLE_REDIRECT_URI=https://<backend>/login/oauth2/code/google` deve coincidir exatamente com o cliente OAuth Web do Google Cloud.
-- Configure `FRONTEND_URL`, `BACKEND_URL` e `CORS_ALLOWED_ORIGINS` com os domínios reais. Use `SESSION_COOKIE_SECURE=true`; SameSite=Lax se estiverem no mesmo site, ou None + HTTPS se necessário e validado.
+- `GOOGLE_REDIRECT_URI` deve coincidir exatamente com o cliente OAuth Web do Google Cloud. Na topologia Vercel/Render com proxy, use `https://SEU-PROJETO.vercel.app/login/oauth2/code/google`, conforme o roteiro abaixo.
+- Na topologia preparada, configure `FRONTEND_URL`, `BACKEND_URL` e `CORS_ALLOWED_ORIGINS` com a mesma origem pública da Vercel. Use `SESSION_COOKIE_SECURE=true` e `SESSION_COOKIE_SAME_SITE=lax`; o navegador acessa login e API pela mesma origem.
 - `SESSION_TIMEOUT=30m` e `INVITE_TTL=PT24H` são os padrões. Não configure JWT_SECRET; não há JWT próprio.
 - OIDC solicita apenas openid/email/profile. Google Cloud em teste exige test users; entrar no Google não dispensa cadastro/convite no Agenda SA.
 - Guarde o client secret somente no backend. Desde a decisão de 28/11, valide sessão/cookies e retorno OAuth no PWA instalado e no painel publicado em HTTPS. O PWA substitui Capacitor/APK; não há cliente Android ou fallback por token. A validação do aplicativo instalado está pendente.
 - Sessões são locais à instância: múltiplas instâncias exigem afinidade ou armazenamento compartilhado.
+
+## Publicação Render, Vercel e Neon
+
+Estado: arquivos de deploy preparados e verificações locais executadas. Nenhum serviço Render, projeto Vercel ou banco Neon foi criado por esta implementação. A URL real da API ainda deve ser preenchida após criar o serviço. Os exemplos abaixo usam nomes fictícios; substitua-os pelos endereços definitivos, sem barra no fim da origem.
+
+### Arquivos e responsabilidades
+
+| Repositório | Arquivos | Função |
+|---|---|---|
+| Backend, branch `master` | `Dockerfile`, `.dockerignore`, `docker/start.sh` | Build Maven/Java 21 e execução não privilegiada do JAR. A porta usa `PORT` do Render, depois `SERVER_PORT`, depois 8080. |
+| Backend | `render.yaml`, `deployment.env.example` | Blueprint da API, health check existente e nomes das variáveis. Segredos são preenchidos no Render; o exemplo não é um arquivo de credenciais. |
+| Frontend, branch `main` | `vercel.json`, `scripts/build-vercel.mjs`, `scripts/vercel-config.mjs` | Geração da saída Vercel v3 com proxy configurado por `BACKEND_ORIGIN`, arquivos estáticos e regras de cache do PWA. |
+
+O Dockerfile copia somente `pom.xml`, fontes de produção e o script de inicialização. `.env`, caches, banco local, testes e arquivos Git não entram no contexto. O build da imagem não executa testes; as verificações devem ocorrer antes da publicação. Atributos Git mantêm o script POSIX com LF, inclusive em checkout Windows.
+
+### 1. Preparar o banco Neon
+
+Crie um banco de produção dedicado ou selecione uma base existente que será preservada. Obtenha a conexão JDBC e mantenha usuário/senha em variáveis separadas no Render:
+
+```dotenv
+SPRING_DATASOURCE_URL=jdbc:postgresql://SEU-HOST-NEON/agenda_sa?sslmode=require
+DB_USERNAME=USUARIO_DO_BANCO
+DB_PASSWORD=SENHA_DO_BANCO
+```
+
+Use a mesma região do serviço quando disponível. O usuário do banco precisa conseguir executar as migrações, incluindo a extensão `btree_gist` usada pelo contrato. Flyway aplica V1–V12 em uma base nova; em base existente aplica apenas o que falta. Não recrie uma base com dados. Preserve o backup e as chaves/versões AES/HMAC correspondentes antes de atualizar uma base existente.
+
+### 2. Criar os projetos e obter os endereços
+
+No Render, conecte `agendamentos-sa-backend`, branch `master`, por **New > Blueprint**, selecionando `render.yaml`, ou crie um **Web Service** com runtime **Docker**, contexto `.` e arquivo `./Dockerfile`. Não use Static Site para a API. Preencha os campos `sync: false` no painel; a autenticação exige um cliente OAuth Web e Master válido já no início.
+
+Na Vercel, importe `agendamentos-sa-frontend`, branch `main`, e reserve o domínio estável de produção do projeto. Use as configurações de `vercel.json`: preset **Other** (`framework: null`), instalação `npm ci`, build `npm run build:vercel`, sem override manual do diretório de saída. O projeto continua React/Vite; o preset permite utilizar a saída de publicação gerada. Use Node compatível com Vite 7, como 22.x atualizado ou 24.x.
+
+Antes de publicar, confirme que `package.json`, `vercel.json` e `scripts/build-vercel.mjs` foram commitados e enviados à branch `main`. O erro `Missing script: "build:vercel"` indica que o pacote clonado não contém esse comando; confira o commit no início do log. Crie um deployment da versão mais recente de `main`, pois repetir o deployment antigo reutiliza o commit antigo. Avisos de instalação anteriores a esse erro não são sua causa.
+
+Os endereços podem ser obtidos nas configurações dos projetos antes de concluir o aceite. Se uma primeira tentativa ocorrer com variáveis ausentes, complete-as e repita o deploy. Não substitua os endereços finais por localhost ou por um domínio provisório no cliente Google. O build da Vercel falha com mensagem explícita enquanto `BACKEND_ORIGIN` não estiver configurada.
+
+O Blueprint inicia com plano `free`, uma instância por padrão, deploy automático desativado e Calendar desabilitado. É uma configuração inicial para validação/apresentação. O plano gratuito pode suspender o processo por inatividade; lembretes e workers só executam enquanto ele está ativo. Para operação contínua, selecione um plano adequado no Render antes do aceite operacional. Não aumente o número de instâncias sem resolver o armazenamento/afinidade de sessões. [Render: Docker](https://render.com/docs/docker), [Blueprint](https://render.com/docs/blueprint-spec) e [limites do plano gratuito](https://render.com/docs/free).
+
+### 3. Configurar a Vercel
+
+Defina estas variáveis no ambiente **Production** e faça novo deploy depois de alterá-las:
+
+| Variável | Valor |
+|---|---|
+| `BACKEND_ORIGIN` | Origem HTTPS real da API no Render, por exemplo `https://SUA-API.onrender.com`, sem `/api/v1`, credenciais, query ou fragmento |
+| `VITE_API_BASE_URL` | Vazia; as chamadas usam a origem do frontend |
+| `VITE_USE_MOCK` | `false` |
+
+Não configure segredos Google, senha do banco, chaves ou tokens na Vercel. `BACKEND_ORIGIN` não é segredo e não tem prefixo VITE: ela configura o roteamento gerado, sem substituir o cliente HTTP do navegador. O script também recusa ativação explícita de mocks, base de API externa ou origem que aponte para o próprio frontend.
+
+O build emite `.vercel/output/config.json` e `.vercel/output/static/` segundo a [Build Output API](https://vercel.com/docs/build-output-api). Não publique apenas `dist/` nesse fluxo, pois isso descartaria as regras do proxy. A pasta `.vercel/` fica ignorada no Git, preservando o vínculo local do projeto.
+
+São encaminhados todos os métodos de `/api`, `/oauth2`, `/login/oauth2` e `/convite` ao Render. Respostas dessas rotas não podem receber cache de navegador/CDN. Query strings, corpo JSON, cookies e CSRF devem chegar ao backend; redirecionamentos e `Set-Cookie` devem voltar intactos. Erros da API, inclusive 401/403/503, não são convertidos em HTML do frontend. Não existe proxy genérico para URLs fornecidas pelo cliente.
+
+O painel `/` serve seu próprio HTML; `/app/` serve o HTML do PWA e o manifesto tem escopo `/app/`. HTML, manifesto e `/app/sw.js` exigem revalidação. Assets versionados recebem cache imutável; arquivos inexistentes retornam 404. O service worker continua restrito ao PWA e nunca armazena a API. [Configuração e rotas Vercel](https://vercel.com/docs/build-output-api/configuration).
+
+### 4. Configurar o backend e o Google
+
+Considere `https://SEU-PROJETO.vercel.app` o endereço público estável. Mesmo que a API execute no Render, use esse endereço público nas variáveis abaixo, pois essas rotas são encaminhadas ao backend pelo proxy:
+
+```dotenv
+FRONTEND_URL=https://SEU-PROJETO.vercel.app
+BACKEND_URL=https://SEU-PROJETO.vercel.app
+CORS_ALLOWED_ORIGINS=https://SEU-PROJETO.vercel.app
+GOOGLE_REDIRECT_URI=https://SEU-PROJETO.vercel.app/login/oauth2/code/google
+SERVER_FORWARD_HEADERS_STRATEGY=framework
+SESSION_COOKIE_SECURE=true
+SESSION_COOKIE_SAME_SITE=lax
+```
+
+`BACKEND_URL` é a base dos links públicos de convite, não o destino interno do proxy. `FRONTEND_URL` continua na raiz, preservando o retorno atual e o encaminhamento ao PWA por marcador temporário. O login deve começar pela aplicação pública na Vercel; não misture login direto no Render com callback na Vercel, pois os cookies pertencem ao host visto pelo navegador. Não configure um domínio de cookie compartilhado.
+
+No Render, preencha também `MASTER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY_BASE64`, `DATA_ENCRYPTION_KEY_VERSION` e `CPF_HMAC_KEY_BASE64`, além dos dados do banco. As três chaves de dados/CPF/Calendar são independentes, com 32 bytes aleatórios em base64, e permanecem estáveis entre deploys. Para uma base existente, preserve versões, chaves e mapas anteriores; não gere substitutos a cada inicialização. Consulte [proteção de dados](../api/DADOS-PESSOAIS.md).
+
+No mesmo cliente OAuth Web do Google Cloud, registre exatamente o callback OIDC público e, quando habilitar Calendar, seu callback separado:
+
+```text
+https://SEU-PROJETO.vercel.app/login/oauth2/code/google
+https://SEU-PROJETO.vercel.app/api/v1/integracoes/google-agenda/callback
+```
+
+Para habilitar Calendar no Render, configure `GOOGLE_AGENDA_ENABLED=true`, `GOOGLE_AGENDA_REDIRECT_URI` com o segundo endereço, `GOOGLE_AGENDA_RETURN_URI` com a raiz pública e a chave/versão `GOOGLE_AGENDA_ENCRYPTION_KEY_BASE64`/`GOOGLE_AGENDA_KEY_VERSION`. Reutilize o cliente do login e mantenha os mapas de versões anteriores quando houver dados. Configure consentimento, usuários de teste e escopo conforme [GOOGLE-AGENDA.md](../api/GOOGLE-AGENDA.md). Nenhum callback do frontend recebe ou armazena tokens Google.
+
+Use o domínio Production fixo no primeiro aceite. URLs de Preview não estão liberadas automaticamente em CORS/OAuth e exigem configuração isolada; não use curingas para contornar isso.
+
+### 5. Validar antes de disponibilizar aos usuários
+
+No Render, mantenha o health check `GET /api/v1/auth/status`, público e sem cache. A mesma rota pela Vercel deve retornar JSON, sem redirecionamento para HTML. Valide entrada pelo Google, convite com a conta correspondente, sessão recuperada ao atualizar a página, CSRF em uma escrita e logout seguido de `GET /api/v1/auth/me` com 401.
+
+Depois, valide consultas, permissões dos três perfis, notificações e consentimento Calendar separado. Instale `/app/` em aparelho real, confira o retorno OAuth ao contexto correto e teste abertura/recarregamento offline após um primeiro acesso online. ADMIN/MEDICO devem receber a orientação de usar o painel. Confirme cache sem dados pessoais, atualização por ação do usuário e ausência de reenvio automático de escritas.
+
+As verificações locais incluem build do JAR, sintaxe e precedência de portas do entrypoint, validação do Blueprint no schema oficial Render, conferência das opções usadas no schema oficial Vercel, 7 testes das regras geradas com tráfego HTTP fictício e 18 testes unitários do frontend, além de lint/typecheck. Os testes de proxy usam emulação local do roteamento, não a infraestrutura Vercel. Docker não está instalado no ambiente de implementação, portanto a construção/execução da imagem ainda deve ser validada no Render ou em máquina com Docker. Nenhum resultado local comprova provisionamento, DNS, TLS, login Google real ou banco de produção.
+
+Para conferir o pacote Vercel localmente depois de obter a URL real:
+
+```powershell
+cd agendamentos-sa-frontend
+$env:BACKEND_ORIGIN='https://SUA-API.onrender.com'
+npm run build:vercel
+```
+
+O teste `npm run test:deploy` usa endereço fictício e grava o pacote apenas em `test-results/deployment-build/`, evitando sobrescrever uma saída real em `.vercel/output/`. Não publique os artefatos de teste.
 
 ### Regras
 

@@ -570,6 +570,8 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 
 #### BE-08 — Publicar o backend com HTTPS
 
+> Preparação local concluída: Dockerfile Java 21, contexto restrito, entrypoint com porta do Render, Blueprint e template de variáveis estão disponíveis. O frontend gera saída Vercel com proxy de mesma origem por BACKEND_ORIGIN. Arquivos e regras foram verificados localmente; imagem Docker, serviços, URLs finais e aceite externo continuam pendentes. Consulte o [roteiro Render/Vercel/Neon](../banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon).
+
 **Lista:** A fazer · **Responsável:** Luís · **Prazo (proposta):** 29/11 · **Depende de:** BE-01, DB-04, INF-01 · **Etiquetas:** Backend, Integração
 
 **Pra quê.** O app no celular e o painel publicado acessam a API pela internet, ligada ao banco de produção.
@@ -590,7 +592,7 @@ O texto de cada requisito está em [REQUISITOS.md](../requisitos/REQUISITOS.md) 
 
 - [x] Avisar o grupo que o Luís publica a API no Render (aprovado no DEC-02, 17/11)
 - [x] Ter acesso de dono ao repositório para liberar o Render (organização faculdade-ads-senai, 16/11)
-- [ ] Criar o Dockerfile do backend: build com o mvnw sem rodar os testes, imagem final só com o Java 21
+- [x] Criar Dockerfile multi-stage Maven/Java 21, imagem final JRE 21 não privilegiada e contexto sem credenciais; compilação local do JAR aprovada, build da imagem ainda pendente em ambiente Docker
 - [ ] Abrir o PR do Dockerfile e explicar ao grupo
 - [ ] Criar o serviço no Render a partir do master, sem ativar o perfil dev
 - [ ] Configurar no Render, fora do Git: SPRING_DATASOURCE_URL do Neon com sslmode=require, DB_USERNAME, DB_PASSWORD, MASTER_EMAIL, cliente OAuth Web, URLs públicas e chaves cadastrais/Calendar documentadas; manter o perfil dev desativado

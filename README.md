@@ -40,7 +40,7 @@ O backend acrescenta histórico administrativo e a migração V12 de autoria de 
 
 Validação registrada: frontend com build/typecheck/lint aprovados, 18 testes unitários, 53 de regressão no navegador e 16 PWA no build de produção; backend com `mvn package`, 161 testes encontrados, 158 aprovados e 3 opcionais ignorados, sem falhas/erros. Simulações locais não equivalem a aceite em Google, banco de produção ou aparelho físico. [Conformidade atual](api/CONFORMIDADE.md).
 
-Publicação é a próxima etapa: Render para o backend e Neon/PostgreSQL para o banco estão documentados. A publicação do frontend em Vercel e seu roteiro de proxy/cookies/OAuth ainda precisam de definição e validação. Nenhuma infraestrutura foi criada ou publicada nesta entrega.
+Publicação é a próxima etapa: arquivos de deploy e roteiro Render/Vercel/Neon estão preparados, com Docker Java 21, Blueprint da API, saída Vercel v3 e proxy de mesma origem. A URL real do Render, variáveis privadas e domínio Production ainda precisam ser preenchidos; nenhuma infraestrutura foi criada ou publicada nesta entrega. [Roteiro de publicação](banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon).
 
 Referências dos commits locais de implementação que acompanham esta documentação:
 

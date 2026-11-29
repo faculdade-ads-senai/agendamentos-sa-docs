@@ -6,7 +6,7 @@ O PostgreSQL determina consultas e disponibilidade. O calendário é uma cópia 
 
 1. No projeto Google Cloud existente, habilitar Google Calendar API e reutilizar **o mesmo cliente OAuth Web do SSO**, com os mesmos GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET. Não criar outro cliente.
 2. Configurar a tela de consentimento e usuários de teste. Autorizar `openid` e `https://www.googleapis.com/auth/calendar.events.owned` nesse fluxo adicional. Avaliar verificação OAuth para publicação; no modo de teste o consentimento e refresh tokens podem expirar.
-3. No mesmo cliente, manter `http://localhost:8080/login/oauth2/code/google` e adicionar `http://localhost:8080/api/v1/integracoes/google-agenda/callback` aos redirect URIs autorizados. Em produção cadastrar ambos com o endereço HTTPS público do backend.
+3. No mesmo cliente, manter `http://localhost:8080/login/oauth2/code/google` e adicionar `http://localhost:8080/api/v1/integracoes/google-agenda/callback` aos redirect URIs autorizados. Em produção cadastrar ambos com o endereço HTTPS público pelo qual o navegador acessa o backend. Na topologia Vercel com proxy para Render, use o domínio Production da Vercel nos dois callbacks e inicie o fluxo por essa origem; o host Render é o destino interno do proxy. [Roteiro de publicação](../banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon).
 4. Configurar as variáveis abaixo no ambiente **do backend**. Não enviar segredos ou refresh tokens para o painel React ou para o PWA do paciente, que substitui Capacitor/APK desde a decisão de 28/11. Não é necessário SDK Google no frontend.
 5. Habilitar a integração somente após configurar credenciais e chave. Com `GOOGLE_AGENDA_ENABLED=false` as demais APIs continuam funcionando e status informa `disponivel=false`.
 
