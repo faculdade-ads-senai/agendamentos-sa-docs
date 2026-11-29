@@ -411,10 +411,15 @@ paths:
     get:
       tags: [ Autenticação ]
       summary: Abrir convite em navegação completa
+      description: |
+        Valida o convite e guarda seu contexto na sessão. Redireciona por URL absoluta
+        para /oauth2/authorization/google na origem pública configurada em BACKEND_URL,
+        a mesma utilizada nos links de convite. Em produção com proxy Vercel/Render,
+        essa origem deve coincidir com a origem pública do callback Google.
       x-status: implementado
       security: []
       responses:
-        '302': { description: 'Google ou FRONTEND_URL?auth_error=invite_invalid; no-store e no-referrer' }
+        '302': { description: 'Início OAuth na origem pública BACKEND_URL ou FRONTEND_URL?auth_error=invite_invalid; no-store e no-referrer' }
 
   /medicos:
     get:

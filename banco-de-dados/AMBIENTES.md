@@ -83,7 +83,7 @@ O roteiro integrado de publicação está na seção [Render, Vercel e Neon](#pu
 - `GOOGLE_REDIRECT_URI` deve coincidir exatamente com o cliente OAuth Web do Google Cloud. Na topologia Vercel/Render com proxy, use `https://SEU-PROJETO.vercel.app/login/oauth2/code/google`, conforme o roteiro abaixo.
 - Na topologia preparada, configure `FRONTEND_URL`, `BACKEND_URL` e `CORS_ALLOWED_ORIGINS` com a mesma origem pública da Vercel. Use `SESSION_COOKIE_SECURE=true` e `SESSION_COOKIE_SAME_SITE=lax`; o navegador acessa login e API pela mesma origem.
 - `SESSION_TIMEOUT=30m` e `INVITE_TTL=PT24H` são os padrões. Não configure JWT_SECRET; não há JWT próprio.
-- OIDC solicita apenas openid/email/profile. Google Cloud em teste exige test users; entrar no Google não dispensa cadastro/convite no Agenda SA.
+- OIDC solicita apenas openid/email/profile. Esses escopos básicos têm exceção à lista de usuários de teste do Google; o consentimento adicional Calendar deve seguir suas regras próprias. Entrar no Google não dispensa cadastro/convite no Agenda SA. [Público e exceções OAuth](https://support.google.com/cloud/answer/15549945).
 - Guarde o client secret somente no backend. Desde a decisão de 28/11, valide sessão/cookies e retorno OAuth no PWA instalado e no painel publicado em HTTPS. O PWA substitui Capacitor/APK; não há cliente Android ou fallback por token. A validação do aplicativo instalado está pendente.
 - Sessões são locais à instância: múltiplas instâncias exigem afinidade ou armazenamento compartilhado.
 
@@ -157,7 +157,7 @@ SESSION_COOKIE_SECURE=true
 SESSION_COOKIE_SAME_SITE=lax
 ```
 
-`BACKEND_URL` é a base dos links públicos de convite, não o destino interno do proxy. `FRONTEND_URL` continua na raiz, preservando o retorno atual e o encaminhamento ao PWA por marcador temporário. O login deve começar pela aplicação pública na Vercel; não misture login direto no Render com callback na Vercel, pois os cookies pertencem ao host visto pelo navegador. Não configure um domínio de cookie compartilhado.
+`BACKEND_URL` é a base dos links públicos de convite e do início OAuth após abrir um convite, não o destino interno do proxy. Esse redirecionamento usa URL absoluta configurada para manter o navegador na origem pública mesmo quando o proxy informa o host Render. `FRONTEND_URL` continua na raiz, preservando o retorno atual e o encaminhamento ao PWA por marcador temporário. O login deve começar pela aplicação pública na Vercel; não misture login direto no Render com callback na Vercel, pois os cookies pertencem ao host visto pelo navegador. Não configure um domínio de cookie compartilhado.
 
 No Render, preencha também `MASTER_EMAIL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DATA_ENCRYPTION_KEY_BASE64`, `DATA_ENCRYPTION_KEY_VERSION` e `CPF_HMAC_KEY_BASE64`, além dos dados do banco. As três chaves de dados/CPF/Calendar são independentes, com 32 bytes aleatórios em base64, e permanecem estáveis entre deploys. Para uma base existente, preserve versões, chaves e mapas anteriores; não gere substitutos a cada inicialização. Consulte [proteção de dados](../api/DADOS-PESSOAIS.md).
 
