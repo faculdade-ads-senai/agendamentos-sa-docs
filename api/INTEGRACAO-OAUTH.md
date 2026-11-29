@@ -70,6 +70,10 @@ Falhas OAuth retornam `auth_error=login_failed`; convite inválido retorna `auth
 
 Na administração, crie o usuário sem senha e use **Gerar convite** na listagem. A emissão retorna link e prazo; copiar é uma ação explícita, com seleção manual alternativa. Reemissão revoga o anterior. Envie o link por canal apropriado; não há envio automático de e-mail. Links não são persistidos no navegador ou analytics.
 
+A listagem e a tela de convites pedem confirmação dentro da aplicação, identificando nome e e-mail do destinatário. A emissão não depende de `window.confirm`, que pode ser suprimido pelo navegador e impedir a requisição sem mostrar erro. Cancelar ou fechar essa confirmação não emite convite. Confirmar usa o POST existente com CSRF, mostra o resultado ou o erro e libera a ação após a resposta, sem repetição automática.
+
+Convites de usuários diferentes podem permanecer pendentes ao mesmo tempo. A reemissão revoga somente os convites anteriores do mesmo destinatário; a restrição do banco é por `usuario_id`. O painel exibe apenas o último link gerado, que deve ser copiado antes da próxima emissão. O histórico mantém os demais convites sem recuperar seus tokens.
+
 ## Proxy, mock e publicação
 
 O roteiro específico Render/Vercel/Neon e os nomes das variáveis estão em [AMBIENTES.md](../banco-de-dados/AMBIENTES.md#publicação-render-vercel-e-neon). Na topologia preparada, o navegador inicia login, acessa API e abre convites pelo domínio Production da Vercel, que encaminha essas rotas ao Render. Os callbacks públicos registrados no Google usam esse mesmo domínio. Isso preserva o fluxo existente com cookie de sessão; não misture início de login direto no host Render com retorno no host Vercel.
