@@ -68,6 +68,21 @@ O `.env.example` antigo continha um segredo com aparência de credencial real. F
 
 Falhas OAuth retornam `auth_error=login_failed`; convite inválido retorna `auth_error=invite_invalid`. A interface consome esses parâmetros e mostra texto seguro. Cancelamento e conta não autorizada compartilham mensagem genérica, sem permitir enumerar cadastros.
 
+O backend registra falhas tratadas com o prefixo `oidc_login_failed`, seguido somente de `stage`, `code` e `invitation_context=present|absent`. Os códigos OAuth são limitados a uma lista conhecida; códigos inesperados recebem um valor genérico. Erros de banco registram somente SQLState válido ou `database_error`. Mensagens de exceção, stack traces, e-mails, identificadores de usuário/sessão, cookies, state, nonce, tokens e códigos de autorização não são registrados por esse diagnóstico. A resposta pública continua genérica.
+
+| Diagnóstico no Render | Interpretação e próxima conferência |
+|---|---|
+| `stage=provider code=authorization_request_not_found` | A requisição OAuth salva não foi recuperada no retorno. Conferir continuidade da sessão, cookies, domínio e reinício da instância durante o fluxo. |
+| `stage=provider code=invalid_state_parameter` | O retorno não corresponde ao fluxo salvo. Reiniciar pelo convite no mesmo navegador e investigar sessão/contexto. |
+| `stage=provider code=invalid_token_response` ou `invalid_client` | A troca do código com o Google falhou. Conferir cliente/segredo no Render e conectividade, sem compartilhar credenciais. |
+| `stage=identity code=access_denied invitation_context=absent` | A identidade chegou à validação local sem o contexto de convite. Conta ainda pendente precisa iniciar pelo link individual. |
+| `stage=identity code=access_denied invitation_context=present` | O contexto chegou, mas a regra local rejeitou a ativação. Conferir convite válido, usuário ativo, e-mail Google correspondente e vínculo prévio. |
+| `stage=database` | Falha de persistência na ativação; investigar o SQLState no servidor sem expor dados dos registros. |
+
+Para coletar uma nova falha, publique o commit atualizado do backend no Render, repita uma tentativa pelo convite e filtre Logs por `oidc_login_failed`. Compartilhe somente essa linha sanitizada. `401` em `/auth/me` após a rejeição é consequência da ausência de sessão; um `404` em `/favicon.ico` diz respeito ao ícone da aba e não determina a autenticação. Não habilite logs HTTP/SQL detalhados para esse diagnóstico.
+
+Validação local do diagnóstico: 54 testes de autenticação/convites aprovados. O ciclo MockMvc executa entrada pelo convite, associação ao state, callback, regras de identidade e recuperação por `/auth/me` nos três perfis, além de Master, sessão ausente e conta divergente. A troca/validação criptográfica do Google é simulada; o teste não comprova cookies em dispositivo real nem o aceite do provedor em produção.
+
 Na administração, crie o usuário sem senha e use **Gerar convite** na listagem. A emissão retorna link e prazo; copiar é uma ação explícita, com seleção manual alternativa. Reemissão revoga o anterior. Envie o link por canal apropriado; não há envio automático de e-mail. Links não são persistidos no navegador ou analytics.
 
 A listagem e a tela de convites pedem confirmação dentro da aplicação, identificando nome e e-mail do destinatário. A emissão não depende de `window.confirm`, que pode ser suprimido pelo navegador e impedir a requisição sem mostrar erro. Cancelar ou fechar essa confirmação não emite convite. Confirmar usa o POST existente com CSRF, mostra o resultado ou o erro e libera a ação após a resposta, sem repetição automática.
